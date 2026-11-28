@@ -1,18 +1,26 @@
 package com.example.marcia.ui.screen.Empleados
 
 import android.annotation.SuppressLint
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -94,6 +102,8 @@ fun EmpleadosScreen(
                     onApellidoChange = empleadosViewModel::onApellidoChange,
                     onDniChange = empleadosViewModel::onDniChange,
                     onRolChange = empleadosViewModel::onRolChange,
+                    // Conecta el campo de domicilio del alta con el ViewModel
+                    onDireccionChange = empleadosViewModel::onDireccionChange,
                     onConfirmar = {
                         empleadosViewModel.agregarEmpleado()
                         mostrarModalRegistro = false
@@ -121,6 +131,8 @@ fun EmpleadosScreen(
                     onApellidoChange = empleadosViewModel::onApellidoChange,
                     onDniChange = empleadosViewModel::onDniChange,
                     onRolChange = empleadosViewModel::onRolChange,
+                    // Conecta el campo de domicilio de la edición con el ViewModel
+                    onDireccionChange = empleadosViewModel::onDireccionChange,
                     onConfirmar = {
                         empleadosViewModel.guardarEdicionEmpleado()
                         empleadoParaEditar = null
@@ -167,6 +179,9 @@ fun EmpleadoCardItem(
     empleado: Empleado,
     onClick: () -> Unit
 ) {
+    // Contexto necesario para lanzar el Intent hacia la app de mapas o navegador
+    val context = LocalContext.current
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -183,6 +198,32 @@ fun EmpleadoCardItem(
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.secondary
             )
+
+            // Si el empleado tiene dirección cargada, se muestra como línea clickeable para abrir Maps
+            if (empleado.direccion.isNotBlank()) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.clickable {
+                        abrirDireccionEnMaps(context, empleado.direccion)
+                    }
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.LocationOn,
+                        contentDescription = "Abrir en mapa",
+                        tint = MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = empleado.direccion,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.secondary,
+                        textDecoration = TextDecoration.Underline
+                    )
+                }
+            }
+
             Spacer(modifier = Modifier.height(8.dp))
             Row(
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -192,5 +233,24 @@ fun EmpleadoCardItem(
                 Text("⭐ ${empleado.rating}", style = MaterialTheme.typography.labelMedium)
             }
         }
+    }
+}
+
+/**
+ * Intenta abrir la dirección en la app de mapas instalada mediante URI "geo:".
+ * Si no hay ninguna app registrada para "geo:", abre la búsqueda en Google Maps web.
+ */
+private fun abrirDireccionEnMaps(context: Context, direccion: String) {
+    val query = Uri.encode(direccion.trim())
+    val geoIntent = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=$query"))
+    val webIntent = Intent(
+        Intent.ACTION_VIEW,
+        Uri.parse("https://www.google.com/maps/search/?api=1&query=$query")
+    )
+
+    try {
+        context.startActivity(geoIntent)
+    } catch (_: ActivityNotFoundException) {
+        context.startActivity(webIntent)
     }
 }
