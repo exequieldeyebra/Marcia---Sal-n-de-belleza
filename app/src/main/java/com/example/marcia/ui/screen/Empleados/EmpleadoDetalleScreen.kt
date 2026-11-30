@@ -13,6 +13,10 @@ import androidx.compose.ui.unit.dp
 import com.example.marcia.data.Empleado
 import com.example.marcia.data.Usuario
 
+/**
+ * Contenido del modal para consultar y modificar los datos de un empleado existente.
+ * Incluye el campo de domicilio para actualizar la dirección que luego se abre en Maps.
+ */
 @Composable
 fun DetalleEmpleadoContent(
     usuarioState: Usuario,
@@ -21,6 +25,8 @@ fun DetalleEmpleadoContent(
     onApellidoChange: (String) -> Unit,
     onDniChange: (String) -> Unit,
     onRolChange: (String) -> Unit,
+    // Callback para modificar "direccion" en el estado del empleado en edición
+    onDireccionChange: (String) -> Unit = {},
     onConfirmar: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -78,6 +84,15 @@ fun DetalleEmpleadoContent(
             )
         }
 
+        // Campo editable para actualizar el domicilio del empleado
+        CustomFormField(
+            label = "DOMICILIO (MAPS)",
+            value = empleadoState.direccion,
+            onInputChange = onDireccionChange,
+            placeholder = "Ej: 24 de Septiembre 320, Santiago del Estero",
+            modifier = Modifier.fillMaxWidth()
+        )
+
         Spacer(modifier = Modifier.height(8.dp))
 
         Button(
@@ -103,11 +118,12 @@ fun DetalleEmpleadoContent(
 fun DetalleEmpleadoContentPreview() {
     DetalleEmpleadoContent(
         usuarioState = Usuario(nome = "Baltasar", apellido = "Elli", dni = "12345678"),
-        empleadoState = Empleado(role = "Peluquero"),
+        empleadoState = Empleado(role = "Peluquero", direccion = "24 de Septiembre 320, Santiago del Estero"),
         onNombreChange = {},
         onApellidoChange = {},
         onDniChange = {},
         onRolChange = {},
+        onDireccionChange = {},
         onConfirmar = {},
         onDismiss = {}
     )

@@ -62,8 +62,9 @@ fun EncabezadoModal(icono: ImageVector, titulo: String, onDismiss: () -> Unit = 
 }
 
 /**
- * Componente Stateless siguiendo las buenas prácticas y estándares de Android.
- * No depende de ningún ViewModel específico, facilitando pruebas unitarias y Previews.
+ * Componente Stateless para registrar un nuevo empleado.
+ * Mantiene el mismo patrón de UI que el resto del modal y suma el campo de domicilio
+ * para que luego pueda abrirse en Maps desde el listado.
  */
 @Composable
 fun RegistrarEmpleadoContent(
@@ -73,6 +74,8 @@ fun RegistrarEmpleadoContent(
     onApellidoChange: (String) -> Unit,
     onDniChange: (String) -> Unit,
     onRolChange: (String) -> Unit,
+    // Callback para actualizar "direccion" en el estado del empleado dentro del ViewModel
+    onDireccionChange: (String) -> Unit = {},
     onConfirmar: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -129,6 +132,15 @@ fun RegistrarEmpleadoContent(
                 modifier = Modifier.weight(1f)
             )
         }
+
+        // Campo de domicilio a ancho completo para escribir calle, altura o barrio
+        CustomFormField(
+            label = "DOMICILIO (MAPS)",
+            value = empleadoState.direccion,
+            onInputChange = onDireccionChange,
+            placeholder = "Ej: Av. Belgrano Sur 450, Santiago del Estero",
+            modifier = Modifier.fillMaxWidth()
+        )
 
         Spacer(modifier = Modifier.height(8.dp))
 
@@ -187,11 +199,12 @@ fun CustomFormField(
 fun RegistrarEmpleadoContentPreview() {
     RegistrarEmpleadoContent(
         usuarioState = Usuario(nome = "Camila", apellido = "Ponce", dni = "12345678"),
-        empleadoState = Empleado(role = "Lashista"),
+        empleadoState = Empleado(role = "Lashista", direccion = "Av. Roca 200, Santiago del Estero"),
         onNombreChange = {},
         onApellidoChange = {},
         onDniChange = {},
         onRolChange = {},
+        onDireccionChange = {},
         onConfirmar = {},
         onDismiss = {}
     )
