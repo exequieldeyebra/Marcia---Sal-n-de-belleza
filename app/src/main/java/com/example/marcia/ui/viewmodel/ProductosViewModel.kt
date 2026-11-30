@@ -6,8 +6,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.marcia.data.MarciaDatabase
 import com.example.marcia.data.Producto
+import com.example.marcia.data.local.AppDatabase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
 class ProductosViewModel(application: Application) : AndroidViewModel(application) {
 
     // Obtenemos el DAO desde la base singleton de Room
-    private val productoDao = MarciaDatabase.obtenerInstancia(application).productoDao()
+    private val productoDao = AppDatabase.getDatabase(application).productoDao()
 
     // Lista de productos observada en tiempo real desde SQLite mediante Flow
     val listaProductos: StateFlow<List<Producto>> = productoDao.observarProductos()

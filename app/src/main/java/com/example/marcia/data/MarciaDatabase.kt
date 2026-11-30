@@ -1,42 +1,14 @@
 package com.example.marcia.data
 
 import android.content.Context
-import androidx.room.Database
-import androidx.room.Room
-import androidx.room.RoomDatabase
+import com.example.marcia.data.local.AppDatabase
 
 /**
- * Base de datos local de Room para la aplicación Marcia.
+ * Delegado de la base de datos local de Room para la aplicación Marcia.
+ * Redirige a [AppDatabase] para consolidar la base de datos de la app.
  */
-@Database(
-    entities = [Producto::class],
-    version = 1,
-    exportSchema = false
-)
-abstract class MarciaDatabase : RoomDatabase() {
-
-    // Expone el DAO de productos
-    abstract fun productoDao(): ProductoDao
-
-    companion object {
-        // Instancia única compartida de forma segura entre hilos
-        @Volatile
-        private var INSTANCE: MarciaDatabase? = null
-
-        fun obtenerInstancia(context: Context): MarciaDatabase {
-            return INSTANCE ?: synchronized(this) {
-                val instancia = Room.databaseBuilder(
-                    context.applicationContext,
-                    MarciaDatabase::class.java,
-                    "marcia_salon_db"
-                )
-                    // Recrea tablas en desarrollo si cambiás la versión sin migración manual
-                    .fallbackToDestructiveMigration(dropAllTables = true)
-                    .build()
-
-                INSTANCE = instancia
-                instancia
-            }
-        }
+object MarciaDatabase {
+    fun obtenerInstancia(context: Context): AppDatabase {
+        return AppDatabase.getDatabase(context)
     }
 }
