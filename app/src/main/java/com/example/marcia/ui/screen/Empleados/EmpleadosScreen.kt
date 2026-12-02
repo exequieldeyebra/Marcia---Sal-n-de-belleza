@@ -34,8 +34,17 @@ fun EmpleadosScreen(
     empleadosViewModel: EmpleadosViewModel = viewModel(),
 ) {
     val empleadosLista = empleadosViewModel.listadoEmpleados
+    val mensajeError by empleadosViewModel.mensajeError.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
     var mostrarModalRegistro by remember { mutableStateOf(false) }
     var empleadoParaEditar by remember { mutableStateOf<Empleado?>(null) }
+
+    LaunchedEffect(mensajeError) {
+        mensajeError?.let { mensaje ->
+            snackbarHostState.showSnackbar(mensaje)
+            empleadosViewModel.limpiarMensajeError()
+        }
+    }
 
     Box(
         modifier = Modifier.fillMaxSize()
@@ -74,6 +83,13 @@ fun EmpleadosScreen(
             }
         }
 
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 80.dp)
+        )
+
         BotonFlotanteAgregarEmpleado(
             onClick = {
                 empleadosViewModel.prepararNuevoRegistro()
@@ -93,18 +109,16 @@ fun EmpleadosScreen(
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
             ) {
                 val state by empleadosViewModel.state.collectAsStateWithLifecycle()
-                val stateUsuario by empleadosViewModel.stateUsuario.collectAsStateWithLifecycle()
 
                 RegistrarEmpleadoContent(
-                    usuarioState = stateUsuario,
                     empleadoState = state,
                     onNombreChange = empleadosViewModel::onNombreChange,
                     onApellidoChange = empleadosViewModel::onApellidoChange,
                     onDniChange = empleadosViewModel::onDniChange,
                     onRolChange = empleadosViewModel::onRolChange,
-                    // Conecta el campo de domicilio del alta con el ViewModel
                     onDireccionChange = empleadosViewModel::onDireccionChange,
                     onConfirmar = {
+
                         empleadosViewModel.agregarEmpleado()
                         mostrarModalRegistro = false
                     },
@@ -122,22 +136,25 @@ fun EmpleadosScreen(
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
             ) {
                 val state by empleadosViewModel.state.collectAsStateWithLifecycle()
-                val stateUsuario by empleadosViewModel.stateUsuario.collectAsStateWithLifecycle()
 
                 DetalleEmpleadoContent(
-                    usuarioState = stateUsuario,
                     empleadoState = state,
                     onNombreChange = empleadosViewModel::onNombreChange,
                     onApellidoChange = empleadosViewModel::onApellidoChange,
                     onDniChange = empleadosViewModel::onDniChange,
                     onRolChange = empleadosViewModel::onRolChange,
-                    // Conecta el campo de domicilio de la edición con el ViewModel
                     onDireccionChange = empleadosViewModel::onDireccionChange,
                     onConfirmar = {
                         empleadosViewModel.guardarEdicionEmpleado()
                         empleadoParaEditar = null
                     },
-                    onDismiss = { empleadoParaEditar = null }
+                    onDismiss = { empleadoParaEditar = null },
+                    onEliminar = {
+                        empleadoParaEditar?.let { emp ->
+                            empleadosViewModel.eliminarEmpleado(emp)
+                        }
+                        empleadoParaEditar = null
+                    }
                 )
             }
         }
@@ -179,7 +196,6 @@ fun EmpleadoCardItem(
     empleado: Empleado,
     onClick: () -> Unit
 ) {
-    // Contexto necesario para lanzar el Intent hacia la app de mapas o navegador
     val context = LocalContext.current
 
     Card(
@@ -189,17 +205,17 @@ fun EmpleadoCardItem(
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                "${empleado.UsuarioId.nome} ${empleado.UsuarioId.apellido}",
+                "${empleado.nombre} ${empleado.apellido}",
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.primary
             )
+
             Text(
                 empleado.role,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.secondary
             )
 
-            // Si el empleado tiene dirección cargada, se muestra como línea clickeable para abrir Maps
             if (empleado.direccion.isNotBlank()) {
                 Spacer(modifier = Modifier.height(6.dp))
                 Row(
@@ -236,10 +252,6 @@ fun EmpleadoCardItem(
     }
 }
 
-/**
- * Intenta abrir la dirección en la app de mapas instalada mediante URI "geo:".
- * Si no hay ninguna app registrada para "geo:", abre la búsqueda en Google Maps web.
- */
 private fun abrirDireccionEnMaps(context: Context, direccion: String) {
     val query = Uri.encode(direccion.trim())
     val geoIntent = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=$query"))

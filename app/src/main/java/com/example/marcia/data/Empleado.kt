@@ -1,13 +1,16 @@
 package com.example.marcia.data
 
 /**
- * Representa a un empleado del salón vinculado a un [Usuario] base.
- * Se agrega [direccion] directamente en esta entidad para guardar el domicilio
- * del empleado y poder abrirlo en el mapa sin ensuciar el modelo genérico de [Usuario].
+ * Representa a un empleado del salón.
+ * Se desnormalizó la base conceptual de datos para que [Empleado]
+ * contenga directamente sus datos personales (nombre, apellido, dni)
+ * sin requerir una entidad [Usuario] separada.
  */
 data class Empleado(
     var id: Int = 0,
-    var UsuarioId: Usuario = Usuario(),
+    var nombre: String = "",
+    var apellido: String = "",
+    var dni: Int = 0,
     var role: String = "",
     // Domicilio en texto libre para mostrarlo como línea clickeable y enviarlo al mapa
     var direccion: String = "",

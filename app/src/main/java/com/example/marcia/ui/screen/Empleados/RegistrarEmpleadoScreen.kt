@@ -18,7 +18,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.marcia.data.Empleado
-import com.example.marcia.data.Usuario
 
 @Composable
 fun EncabezadoModal(icono: ImageVector, titulo: String, onDismiss: () -> Unit = {}) {
@@ -63,18 +62,14 @@ fun EncabezadoModal(icono: ImageVector, titulo: String, onDismiss: () -> Unit = 
 
 /**
  * Componente Stateless para registrar un nuevo empleado.
- * Mantiene el mismo patrón de UI que el resto del modal y suma el campo de domicilio
- * para que luego pueda abrirse en Maps desde el listado.
  */
 @Composable
 fun RegistrarEmpleadoContent(
-    usuarioState: Usuario,
     empleadoState: Empleado,
     onNombreChange: (String) -> Unit,
     onApellidoChange: (String) -> Unit,
     onDniChange: (String) -> Unit,
     onRolChange: (String) -> Unit,
-    // Callback para actualizar "direccion" en el estado del empleado dentro del ViewModel
     onDireccionChange: (String) -> Unit = {},
     onConfirmar: () -> Unit,
     onDismiss: () -> Unit
@@ -100,13 +95,13 @@ fun RegistrarEmpleadoContent(
             CustomFormField(
                 label = "NOMBRE",
                 placeholder = "Ej: Camila",
-                value = usuarioState.nome,
+                value = empleadoState.nombre,
                 onInputChange = onNombreChange,
                 modifier = Modifier.weight(1f)
             )
             CustomFormField(
                 label = "APELLIDO",
-                value = usuarioState.apellido,
+                value = empleadoState.apellido,
                 placeholder = "Ej: Ponce",
                 onInputChange = onApellidoChange,
                 modifier = Modifier.weight(1f)
@@ -119,7 +114,7 @@ fun RegistrarEmpleadoContent(
         ) {
             CustomFormField(
                 label = "DNI",
-                value = usuarioState.dni,
+                value = if (empleadoState.dni == 0) "" else empleadoState.dni.toString(),
                 placeholder = "Sin puntos",
                 onInputChange = onDniChange,
                 modifier = Modifier.weight(1f)
@@ -198,8 +193,7 @@ fun CustomFormField(
 @Composable
 fun RegistrarEmpleadoContentPreview() {
     RegistrarEmpleadoContent(
-        usuarioState = Usuario(nome = "Camila", apellido = "Ponce", dni = "12345678"),
-        empleadoState = Empleado(role = "Lashista", direccion = "Av. Roca 200, Santiago del Estero"),
+        empleadoState = Empleado(nombre = "Camila", apellido = "Ponce", dni = 12345678, role = "Lashista", direccion = "Av. Roca 200, Santiago del Estero"),
         onNombreChange = {},
         onApellidoChange = {},
         onDniChange = {},

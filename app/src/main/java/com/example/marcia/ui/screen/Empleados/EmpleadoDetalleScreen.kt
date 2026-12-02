@@ -11,24 +11,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.marcia.data.Empleado
-import com.example.marcia.data.Usuario
+
+import androidx.compose.material.icons.filled.Delete
 
 /**
  * Contenido del modal para consultar y modificar los datos de un empleado existente.
- * Incluye el campo de domicilio para actualizar la dirección que luego se abre en Maps.
  */
 @Composable
 fun DetalleEmpleadoContent(
-    usuarioState: Usuario,
     empleadoState: Empleado,
     onNombreChange: (String) -> Unit,
     onApellidoChange: (String) -> Unit,
     onDniChange: (String) -> Unit,
     onRolChange: (String) -> Unit,
-    // Callback para modificar "direccion" en el estado del empleado en edición
     onDireccionChange: (String) -> Unit = {},
     onConfirmar: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onEliminar: (() -> Unit)? = null
 ) {
     Column(
         modifier = Modifier
@@ -51,14 +50,14 @@ fun DetalleEmpleadoContent(
             CustomFormField(
                 label = "NOMBRE",
                 placeholder = "Ej: Camila",
-                value = usuarioState.nome,
+                value = empleadoState.nombre,
                 onInputChange = onNombreChange,
                 modifier = Modifier.weight(1f)
             )
             CustomFormField(
                 label = "APELLIDO",
                 placeholder = "Ej: Ponce",
-                value = usuarioState.apellido,
+                value = empleadoState.apellido,
                 onInputChange = onApellidoChange,
                 modifier = Modifier.weight(1f)
             )
@@ -71,7 +70,7 @@ fun DetalleEmpleadoContent(
             CustomFormField(
                 label = "DNI",
                 placeholder = "Sin puntos",
-                value = usuarioState.dni,
+                value = if (empleadoState.dni == 0) "" else empleadoState.dni.toString(),
                 onInputChange = onDniChange,
                 modifier = Modifier.weight(1f)
             )
@@ -95,20 +94,42 @@ fun DetalleEmpleadoContent(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        Button(
-            onClick = onConfirmar,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp),
-            shape = RoundedCornerShape(12.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-            )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Icon(imageVector = Icons.Default.Check, contentDescription = null, modifier = Modifier.size(20.dp))
-            Spacer(modifier = Modifier.width(8.dp))
-            Text("Guardar Cambios", style = MaterialTheme.typography.titleMedium)
+            if (onEliminar != null) {
+                OutlinedButton(
+                    onClick = onEliminar,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(52.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Icon(imageVector = Icons.Default.Delete, contentDescription = "Eliminar", modifier = Modifier.size(20.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Eliminar", style = MaterialTheme.typography.titleMedium)
+                }
+            }
+
+            Button(
+                onClick = onConfirmar,
+                modifier = Modifier
+                    .weight(if (onEliminar != null) 1.5f else 1f)
+                    .height(52.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            ) {
+                Icon(imageVector = Icons.Default.Check, contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+                Text("Guardar Cambios", style = MaterialTheme.typography.titleMedium)
+            }
         }
     }
 }
@@ -117,8 +138,7 @@ fun DetalleEmpleadoContent(
 @Composable
 fun DetalleEmpleadoContentPreview() {
     DetalleEmpleadoContent(
-        usuarioState = Usuario(nome = "Baltasar", apellido = "Elli", dni = "12345678"),
-        empleadoState = Empleado(role = "Peluquero", direccion = "24 de Septiembre 320, Santiago del Estero"),
+        empleadoState = Empleado(nombre = "Baltasar", apellido = "De Yebra", dni = 12345678, role = "Peluquero", direccion = "24 de Septiembre 320, Santiago del Estero"),
         onNombreChange = {},
         onApellidoChange = {},
         onDniChange = {},

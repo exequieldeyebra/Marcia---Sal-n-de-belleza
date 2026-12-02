@@ -2,117 +2,122 @@ package com.example.marcia.ui.viewmodel
 
 import androidx.compose.runtime.mutableStateListOf
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.example.marcia.data.Empleado
-import com.example.marcia.data.Usuario
+import com.example.marcia.domain.UsuarioService
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 /**
  * ViewModel encargado de administrar la lista y los formularios de alta/edición
- * de empleados en memoria, incluyendo su domicilio para abrirlo en el mapa.
+ * de empleados en memoria, incluyendo sus datos personales y domicilio.
  */
-class EmpleadosViewModel : ViewModel() {
+class EmpleadosViewModel(
+    usServ : UsuarioService = UsuarioService()
+) : ViewModel() {
 
     val listadoEmpleados = mutableStateListOf<Empleado>()
 
-    // Estado reactivo del empleado en alta o edición (incluye role y direccion)
+    val service = usServ
+    // Estado reactivo del empleado en alta o edición
     private val _state = MutableStateFlow(Empleado())
-    private val _stateUsuario = MutableStateFlow(Usuario())
-
     val state: StateFlow<Empleado> = _state.asStateFlow()
-    val stateUsuario: StateFlow<Usuario> = _stateUsuario.asStateFlow()
 
-    fun onNombreChange(v: String) { _stateUsuario.update { it.copy(nome = v) } }
-    fun onApellidoChange(v: String) { _stateUsuario.update { it.copy(apellido = v) } }
-    fun onDniChange(v: String) { _stateUsuario.update { it.copy(dni = v) } }
-    fun onRolChange(v: String) { _state.update { it.copy(role = v) } }
+    // Estado reactivo para notificar errores a la vista
+    private val _mensajeError = MutableStateFlow<String?>(null)
+    val mensajeError: StateFlow<String?> = _mensajeError.asStateFlow()
 
-    // Actualiza la dirección del empleado en el formulario actual
-    fun onDireccionChange(v: String) {
-        _state.update { it.copy(direccion = v) }
+    fun limpiarMensajeError() {
+        _mensajeError.value = null
     }
+
+    fun onNombreChange(v: String) { _state.update { it.copy(nombre = v) } }
+    fun onApellidoChange(v: String) { _state.update { it.copy(apellido = v) } }
+    fun onDniChange(v: String) {
+        val dniParsed = v.filter { it.isDigit() }.toIntOrNull() ?: 0
+        _state.update { it.copy(dni = dniParsed) }
+    }
+    fun onRolChange(v: String) { _state.update { it.copy(role = v) } }
+    fun onDireccionChange(v: String) { _state.update { it.copy(direccion = v) } }
 
     val empleadoSeleccionado = mutableSetOf<Empleado>()
 
     init {
-        cargarEmpleados()
+        traerEmpleados()
     }
 
-    fun cargarEmpleados() {
-        if (listadoEmpleados.isEmpty()) {
-            listadoEmpleados.addAll(
-                listOf(
-                    // Se pasan los argumentos por nombre para mantener claridad al sumar "direccion"
-                    Empleado(
-                        id = 1,
-                        UsuarioId = Usuario(id = 1, nome = "Joaquin", apellido = "Navarrete", dni = "12345678"),
-                        role = "Estilista",
-                        direccion = "Av. Belgrano Sur 450, Santiago del Estero",
-                        shifts = "4 turnos hoy",
-                        rating = "4.67"
-                    ),
-                    Empleado(
-                        id = 2,
-                        UsuarioId = Usuario(id = 2, nome = "Baltasar", apellido = "Elli", dni = "87654321"),
-                        role = "Peluquero",
-                        direccion = "24 de Septiembre 320, Santiago del Estero",
-                        shifts = "1 turnos hoy",
-                        rating = "4.50"
-                    ),
-                    Empleado(
-                        id = 3,
-                        UsuarioId = Usuario(id = 3, nome = "Exequiel", apellido = "De Yebra", dni = "11223344"),
-                        role = "Barbero",
-                        direccion = "Rivadavia 815, Santiago del Estero",
-                        shifts = "3 turnos hoy",
-                        rating = "4.80"
-                    )
-                )
-            )
+    fun traerEmpleados() {
+        viewModelScope.launch {
+            try {
+                val usuarios = service.obtenerUsuarios()
+                listadoEmpleados.clear()
+                listadoEmpleados.addAll(usuarios)
+            } catch (e: Exception) {
+                _mensajeError.value = "No se pudieron obtener los empleados. ${e.localizedMessage ?: ""}"
+            }
         }
     }
 
     fun prepararNuevoRegistro() {
         _state.value = Empleado()
-        _stateUsuario.value = Usuario()
     }
 
-    // Al copiar "empleado", su "direccion" ya viaja adentro de "_state"
     fun seleccionarEmpleadoParaEdicion(empleado: Empleado) {
         _state.value = empleado.copy()
-        _stateUsuario.value = empleado.UsuarioId.copy()
     }
 
-    // Usa "_state.value.copy(...)", por lo que conserva la "direccion" ingresada en el alta
     fun agregarEmpleado() {
-        val nuevoId = (listadoEmpleados.maxOfOrNull { it.id } ?: 0) + 1
-        val nuevoEmpleado = _state.value.copy(
-            id = nuevoId,
-            UsuarioId = _stateUsuario.value,
-            shifts = "0 turnos hoy",
-            rating = "5.00"
-        )
-        listadoEmpleados.add(nuevoEmpleado)
-
-        prepararNuevoRegistro()
+        viewModelScope.launch {
+            try {
+                val nuevoEmpleado = _state.value.copy(
+                    shifts = if (_state.value.shifts.isBlank()) "0 turnos hoy" else _state.value.shifts,
+                    rating = if (_state.value.rating.isBlank()) "5.00" else _state.value.rating
+                )
+                val exito = service.crearUsuario(nuevoEmpleado)
+                if (exito) {
+                    traerEmpleados()
+                    prepararNuevoRegistro()
+                } else {
+                    _mensajeError.value = "No se pudo realizar el registro del empleado."
+                }
+            } catch (e: Exception) {
+                _mensajeError.value = "No se pudo crear el empleado. ${e.localizedMessage ?: "Error de red"}"
+            }
+        }
     }
 
-    // También parte de "_state.value.copy(...)", manteniendo la "direccion" editada
     fun guardarEdicionEmpleado() {
-        val idEditando = _state.value.id
-        val index = listadoEmpleados.indexOfFirst { it.id == idEditando }
-        if (index != -1) {
-            val empleadoEditado = _state.value.copy(
-                UsuarioId = _stateUsuario.value
-            )
-            listadoEmpleados[index] = empleadoEditado
+        viewModelScope.launch {
+            try {
+                val empleadoEditado = _state.value.copy()
+                val exito = service.actualizarUsuario(empleadoEditado)
+                if (exito) {
+                    traerEmpleados()
+                    prepararNuevoRegistro()
+                } else {
+                    _mensajeError.value = "No se pudo actualizar el empleado."
+                }
+            } catch (e: Exception) {
+                _mensajeError.value = "No se pudo actualizar el empleado. ${e.localizedMessage ?: "Error de red"}"
+            }
         }
-        prepararNuevoRegistro()
     }
 
     fun eliminarEmpleado(empleado: Empleado) {
-        listadoEmpleados.remove(empleado)
+        viewModelScope.launch {
+            try {
+                val exito = service.eliminarUsuario(empleado.id)
+                if (exito) {
+                    traerEmpleados()
+                } else {
+                    _mensajeError.value = "No se pudo eliminar el empleado."
+                }
+            } catch (e: Exception) {
+                _mensajeError.value = "No se pudo eliminar el empleado. ${e.localizedMessage ?: "Error de red"}"
+            }
+        }
     }
 }
